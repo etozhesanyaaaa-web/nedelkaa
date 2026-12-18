@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Неделька — личный планер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#FFF7EA;--ink:#2B2350;--mint:#2EC4A6;--coral:#FF7A5C;
+  --sun:#FFC94D;--plum:#7C6BD9;--white:#FFFFFF;
+  --r-lg:24px;--r-md:18px;--r-sm:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--cream);color:var(--ink);font-family:'Nunito',sans-serif;font-size:16px;line-height:1.6}
+h1,h2,h3,.hfont{font-family:'Unbounded',sans-serif}
+button{font-family:'Nunito',sans-serif;cursor:pointer}
+input,textarea,select{font-family:'Nunito',sans-serif;font-size:15px}
+
+.app{max-width:1200px;margin:0 auto;padding:0 20px}
+header.app-header{position:sticky;top:0;z-index:40;background:rgba(255,247,234,.95);backdrop-filter:blur(8px);border-bottom:2.5px solid var(--ink);padding:14px 0}
+.header-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.header-bottom{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+
+.logo{display:inline-flex;flex-direction:column;align-items:stretch;cursor:pointer}
+.logo .word{font-family:'Unbounded',sans-serif;font-weight:800;line-height:1;letter-spacing:-.02em;font-size:22px}
+.logo .route{display:flex;gap:.14em;margin-top:.18em}
+.logo .route i{flex:1;height:.32em;border-radius:.3em}
+.logo .route i.f{background:var(--mint)}
+.logo .route i.e{border:.075em solid var(--ink)}
+
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.nav button{font-weight:800;font-size:13px;color:var(--ink);background:var(--white);border:2px solid var(--ink);border-radius:999px;padding:8px 16px;white-space:nowrap;transition:.15s}
+.nav button:hover{background:var(--mint)}
+.nav button.active{background:var(--ink);color:var(--cream)}
+
+.json-btns{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.json-btns .btn{padding:6px 14px;font-size:13px}
+
+.week-route{flex:1;min-width:260px}
+.week-route .seg{display:flex;gap:4px;align-items:center}
+.week-route .seg span{flex:1;height:10px;border-radius:999px;border:2px solid var(--ink)}
+.week-route .seg span.filled{background:var(--mint)}
+.week-route .seg span.today{position:relative;background:var(--mint)}
+.week-route .seg span.today::after{content:"";position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:7px solid var(--coral);border-top:5px solid transparent;border-bottom:5px solid transparent}
+.week-route .labels{display:flex;gap:4px;margin-top:4px}
+.week-route .labels span{flex:1;text-align:center;font-size:10px;font-weight:800;font-family:'Unbounded',sans-serif;opacity:.7}
+.week-nav{display:flex;gap:6px}
+.week-nav button{width:32px;height:32px;border-radius:50%;border:2px solid var(--ink);background:var(--white);font-weight:800;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
+.week-nav button:hover{background:var(--mint)}
+.week-badge{font-weight:800;font-size:13px;font-family:'Unbounded',sans-serif;white-space:nowrap}
+
+.sync-status{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:2px solid var(--ink);white-space:nowrap}
+.sync-status.ok{background:var(--mint)}
+.sync-status.off{background:var(--cream)}
+.sync-status.error{background:var(--coral);color:var(--white)}
+.sync-status.syncing{background:var(--sun)}
+
+.mode{display:none;padding:28px 0 60px}
+.mode.active{display:block}
+.mode-title{font-family:'Unbounded',sans-serif;font-weight:800;font-size:32px;margin-bottom:4px}
+.mode-sub{font-weight:700;opacity:.7;margin-bottom:24px}
+
+.btn{font-weight:800;font-size:14px;padding:10px 18px;border:2.5px solid var(--ink);border-radius:999px;background:var(--white);color:var(--ink);display:inline-flex;align-items:center;gap:8px;transition:.15s}
+.btn:hover{background:var(--mint)}
+.btn.primary{background:var(--mint)}
+.btn.coral{background:var(--coral);color:var(--white)}
+.btn.sun{background:var(--sun)}
+.btn.plum{background:var(--plum);color:var(--white)}
+.btn.ghost{background:transparent;border-color:transparent;text-decoration:underline;padding-left:8px;padding-right:8px}
+.btn-sm{padding:6px 12px;font-size:13px}
+
+.week-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.week-filter .btn{padding:6px 14px;font-size:13px}
+.week-filter .btn.active{background:var(--ink);color:var(--cream)}
+
+.columns{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.columns{grid-template-columns:1fr}}
+
+#mode-week.filtered-week .columns,
+#mode-week.filtered-today .columns,
+#mode-week.filtered-next .columns{grid-template-columns:1fr}
+#mode-week.filtered-week .col:not([data-col="week"]),
+#mode-week.filtered-today .col:not([data-col="today"]),
+#mode-week.filtered-next .col:not([data-col="next"]){display:none}
+
+.col{background:var(--white);border:2.5px solid var(--ink);border-radius:var(--r-lg);padding:18px}
+.col h3{font-family:'Unbounded',sans-serif;font-weight:600;font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.col-count{font-size:13px;opacity:.6;font-family:'Nunito',sans-serif}
+
+.task{display:flex;align-items:flex-start;gap:10px;border:2px solid var(--ink);border-radius:var(--r-sm);padding:10px 12px;background:var(--white);margin-bottom:10px;position:relative;transition:.15s}
+.task:hover{transform:translateY(-1px);box-shadow:3px 3px 0 rgba(43,35,80,.12)}
+.task .stripe{width:5px;min-height:36px;border-radius:999px;margin-right:2px;flex:none}
+.task .body{flex:1;min-width:0}
+.task .title{font-weight:700;font-size:14px;margin-bottom:2px}
+.task .meta{font-size:12px;opacity:.7;font-weight:700}
+.task .note{font-size:12px;opacity:.8;margin-top:4px;padding-top:4px;border-top:1px dashed rgba(43,35,80,.2)}
+.task .actions{display:flex;gap:6px;margin-left:auto;flex:none}
+.task .cb{width:22px;height:22px;border-radius:6px;border:2.5px solid var(--ink);flex:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;margin-top:2px}
+.task .cb:hover{background:var(--mint)}
+
+.task.dragging{opacity:.5}
+.col.drag-over{outline:3px dashed var(--mint);outline-offset:-3px}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(43,35,80,.35);z-index:60;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--cream);border:3px solid var(--ink);border-radius:var(--r-lg);padding:28px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:8px 8px 0 rgba(43,35,80,.18)}
+.modal.wide{max-width:760px}
+.modal h3{font-family:'Unbounded',sans-serif;font-weight:800;font-size:20px;margin-bottom:18px}
+.form-row{margin-bottom:14px}
+.form-row label{display:block;font-weight:700;font-size:13px;margin-bottom:6px;opacity:.85}
+.form-row input,.form-row textarea,.form-row select{width:100%;padding:10px 12px;border:2px solid var(--ink);border-radius:var(--r-sm);background:var(--white)}
+.form-row textarea{min-height:80px;resize:vertical}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+
+.empty{text-align:center;padding:28px 10px;opacity:.6;font-weight:700;font-size:14px}
+
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+.filters select,.filters input{padding:8px 12px;border:2px solid var(--ink);border-radius:999px;background:var(--white);font-weight:700;font-size:13px}
+
+.budget-table{width:100%;border-collapse:collapse;font-size:14px}
+.budget-table th,.budget-table td{border:2px solid var(--ink);padding:10px 12px;text-align:left}
+.budget-table th{background:var(--mint);font-family:'Unbounded',sans-serif;font-weight:600;font-size:12px}
+.budget-table tr:nth-child(even){background:rgba(255,255,255,.5)}
+.budget-total{font-family:'Unbounded',sans-serif;font-weight:800;font-size:18px;margin-top:14px}
+
+.study-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+.study-card{background:var(--white);border:2.5px solid var(--ink);border-radius:var(--r-lg);padding:22px;position:relative}
+.study-card.urgent{border-color:var(--coral);box-shadow:4px 4px 0 rgba(255,122,92,.2)}
+.study-card h4{font-family:'Unbounded',sans-serif;font-weight:700;font-size:15px;margin-bottom:10px}
+.study-card .field{font-size:13px;margin-bottom:6px}
+.study-card .field b{font-weight:800}
+
+.pbar{border:2.5px solid var(--ink);border-radius:999px;height:22px;padding:3px;display:flex;gap:4px;background:var(--white)}
+.pbar i{flex:1;border-radius:999px;background:transparent}
+.pbar i.f{background:var(--mint)}
+.pbar i.coral.f{background:var(--coral)}
+.pbar i.plum.f{background:var(--plum)}
+
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);border-radius:999px;padding:4px 12px;font-weight:800;font-size:12px;background:var(--white);margin:2px 6px 2px 0}
+
+/* Projects */
+.projects-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.project-card{background:var(--white);border:2.5px solid var(--ink);border-radius:var(--r-lg);padding:22px;cursor:pointer;transition:.15s;position:relative}
+.project-card:hover{transform:translateY(-3px);box-shadow:5px 5px 0 rgba(43,35,80,.12)}
+.project-card .stripe-big{width:8px;position:absolute;left:0;top:18px;bottom:18px;border-radius:0 999px 999px 0}
+.project-card h4{font-family:'Unbounded',sans-serif;font-weight:700;font-size:16px;margin-bottom:10px;padding-left:14px}
+.project-card .stats{display:flex;gap:12px;flex-wrap:wrap;padding-left:14px}
+.project-card .stat{font-size:13px;opacity:.85}
+.project-card .stat b{font-weight:800}
+
+/* Project view tabs */
+.tabs{display:flex;gap:8px;border-bottom:2.5px solid var(--ink);margin-bottom:18px}
+.tabs button{background:transparent;border:none;border-radius:999px 999px 0 0;padding:8px 18px;font-weight:800;font-size:13px;color:var(--ink);font-family:'Nunito',sans-serif}
+.tabs button:hover{background:rgba(46,196,166,.15)}
+.tabs button.active{background:var(--mint);border:2.5px solid var(--ink);border-bottom:none;margin-bottom:-2.5px}
+
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+.goal-group{border:2px solid var(--ink);border-radius:var(--r-sm);padding:14px;margin-bottom:14px;background:rgba(255,255,255,.6)}
+.goal-group h4{font-family:'Unbounded',sans-serif;font-size:14px;margin-bottom:10px}
+.goal-group .subtask{padding-left:20px;border-left:3px solid var(--mint);margin-bottom:8px;padding-top:4px;padding-bottom:4px}
+
+.year-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:900px){.year-grid{grid-template-columns:1fr}}
+.month-col{background:var(--white);border:2px solid var(--ink);border-radius:var(--r-md);padding:14px}
+.month-col h4{font-family:'Unbounded',sans-serif;font-weight:600;font-size:14px;margin-bottom:10px}
+
+.toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:var(--cream);padding:14px 20px;border-radius:var(--r-sm);font-weight:700;z-index:70;transform:translateY(120%);transition:.3s;box-shadow:4px 4px 0 rgba(43,35,80,.2)}
+.toast.show{transform:translateY(0)}
+
+.micro{font-weight:700;font-size:13px;opacity:.75;margin-bottom:16px;font-style:italic}
+
+.right{margin-left:auto}
+.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mb{margin-bottom:16px}
+
+.help-text{font-size:12px;opacity:.8;margin-top:6px;line-height:1.5}
+.help-text a{color:var(--plum);text-decoration:underline}
+.help-text code{background:rgba(43,35,80,.08);padding:2px 6px;border-radius:4px;font-size:12px}
+
+.recurring-row{display:none}
+.recurring-row.show{display:block}
+
+/* Print */
+.print-container{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff;color:#000}
+  .no-print,header.app-header,.mode,.modal-overlay,.toast{display:none!important}
+  .print-container{display:block!important;font-family:'Nunito',sans-serif;font-size:10pt;line-height:1.4;color:#000}
+  .ph{text-align:center;border-bottom:2pt solid #000;padding-bottom:8pt;margin-bottom:10pt}
+  .ph-logo{font-family:'Unbounded',sans-serif;font-weight:800;font-size:18pt;letter-spacing:-.02em}
+  .ph-route{display:flex;gap:3pt;justify-content:center;margin-top:4pt}
+  .ph-route i{flex:1;height:6pt;border-radius:3pt;border:1.2pt solid #000;max-width:30pt}
+  .ph-route i.f{background:#000}
+  .ph-title{font-family:'Unbounded',sans-serif;font-weight:600;font-size:11pt;margin-top:6pt}
+  .pw-cal{display:grid;grid-template-columns:repeat(4,1fr);gap:8pt;margin-top:10pt}
+  .pw-cal-2{display:grid;grid-template-columns:repeat(3,1fr);gap:8pt;margin-top:8pt}
+  .pw-day{border:1.5pt solid #000;border-radius:6pt;padding:6pt;min-height:90pt;background:#fff}
+  .pw-day-header{font-family:'Unbounded',sans-serif;font-weight:700;font-size:9pt;border-bottom:1pt solid #000;padding-bottom:3pt;margin-bottom:4pt;text-transform:uppercase}
+  .pw-task{font-size:8.5pt;margin-bottom:3pt;padding-left:8pt;position:relative;break-inside:avoid}
+  .pw-task::before{content:"";position:absolute;left:0;top:3pt;width:4pt;height:4pt;border-radius:50%;background:#000}
+  .pw-task .pw-time{font-weight:800}
+  .pw-task .pw-proj{font-size:7.5pt;opacity:.7}
+  .pw-empty{font-size:8pt;opacity:.5;font-style:italic}
+  .pw-no-date{border:1.5pt dashed #000;border-radius:6pt;padding:6pt;margin-top:8pt;background:#fafafa}
+  .pw-no-date .pw-day-header{border-bottom:1pt dashed #000}
+  .py-month{border:1.5pt solid #000;border-radius:6pt;padding:6pt;margin-bottom:6pt;break-inside:avoid}
+  .py-month h4{font-family:'Unbounded',sans-serif;font-size:10pt;border-bottom:1pt solid #000;padding-bottom:2pt;margin-bottom:3pt}
+  .py-task{font-size:8.5pt;margin-bottom:2pt;padding-left:8pt;position:relative}
+  .py-task::before{content:"—";position:absolute;left:0}
+  .pb-table{width:100%;border-collapse:collapse;font-size:9pt;margin-top:8pt}
+  .pb-table th,.pb-table td{border:1pt solid #000;padding:4pt 6pt;text-align:left}
+  .pb-table th{font-family:'Unbounded',sans-serif;font-weight:600;font-size:8pt;background:#e0e0e0}
+  .pb-total{font-family:'Unbounded',sans-serif;font-weight:800;font-size:11pt;margin-top:6pt;text-align:right}
+  .ps-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8pt;margin-top:8pt}
+  .ps-card{border:1.5pt solid #000;border-radius:6pt;padding:6pt;break-inside:avoid}
+  .ps-card h4{font-family:'Unbounded',sans-serif;font-size:10pt;margin-bottom:4pt}
+  .ps-field{font-size:8.5pt;margin-bottom:2pt}
+  .ps-field b{font-weight:800}
+  .pw-legend{display:flex;gap:12pt;flex-wrap:wrap;margin-top:10pt;padding-top:6pt;border-top:1pt solid #000;font-size:8pt}
+  .pw-legend span{display:inline-flex;align-items:center;gap:3pt}
+  .pw-dot{width:6pt;height:6pt;border-radius:50%;border:1pt solid #000;display:inline-block}
+}
+</style>
+</head>
+<body>
+
+<header class="app-header no-print">
+  <div class="app">
+    <div class="header-top">
+      <div class="logo" onclick="switchMode('week')">
+        <span class="word">неделька</span>
+        <span class="route"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="e"></i><i class="e"></i></span>
+      </div>
+      <nav class="nav">
+        <button class="active" data-mode="week" onclick="switchMode('week')">Неделька</button>
+        <button data-mode="year" onclick="switchMode('year')">Большой маршрут</button>
+        <button data-mode="budget" onclick="switchMode('budget')">Казна</button>
+        <button data-mode="study" onclick="switchMode('study')">Учебный маршрут</button>
+        <button data-mode="projects" onclick="switchMode('projects')">Проекты</button>
+      </nav>
+      <div class="json-btns">
+        <button class="btn btn-sm" onclick="openSyncModal()" title="Настройки синхронизации">☁️ Синхр.</button>
+        <button class="btn btn-sm" onclick="exportJSON()">💾 JSON</button>
+        <button class="btn btn-sm" onclick="document.getElementById('importFile').click()">📂 JSON</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importJSON(this)">
+      </div>
+    </div>
+    <div class="header-bottom">
+      <div class="week-nav">
+        <button onclick="changeWeek(-1)">‹</button>
+        <button onclick="changeWeek(0)" title="Текущая неделя">⊙</button>
+        <button onclick="changeWeek(1)">›</button>
+      </div>
+      <div class="week-route" id="weekRoute"></div>
+      <div class="week-badge" id="weekBadge"></div>
+      <div class="sync-status off" id="syncStatus" style="margin-left:auto">без облака</div>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+  <!-- MODE: WEEK -->
+  <section class="mode active" id="mode-week">
+    <div class="flex mb">
+      <div>
+        <h2 class="mode-title">Неделька</h2>
+        <p class="mode-sub">короткий маршрут</p>
+      </div>
+      <button class="btn primary right no-print" onclick="openTaskModal()">+ добавить задачу</button>
+      <select id="printFilter" onchange="syncPrintFilter(this.value)" style="padding:8px 12px;border:2px solid var(--ink);border-radius:999px;background:var(--white);font-weight:700;font-size:13px;font-family:Nunito,sans-serif">
+        <option value="week">🖨 неделя</option>
+        <option value="today">🖨 сегодня</option>
+        <option value="next">🖨 завтра</option>
+      </select>
+      <button class="btn right no-print" onclick="printMode('week')">печать</button>
+    </div>
+    <div class="week-filter no-print">
+      <button class="btn btn-sm active" data-filter="all" onclick="setWeekFilter('all')">Все колонки</button>
+      <button class="btn btn-sm" data-filter="week" onclick="setWeekFilter('week')">Только неделя</button>
+      <button class="btn btn-sm" data-filter="today" onclick="setWeekFilter('today')">Только день</button>
+      <button class="btn btn-sm" data-filter="next" onclick="setWeekFilter('next')">Только завтра</button>
+    </div>
+    <p class="micro" id="weekMicro"></p>
+    <div class="columns" id="weekColumns">
+      <div class="col" data-col="week" ondragover="handleDragOver(event)" ondrop="handleDrop(event)" ondragleave="handleDragLeave(event)">
+        <h3>План на неделю <span class="col-count" id="cnt-week"></span></h3>
+        <div id="list-week"></div>
+      </div>
+      <div class="col" data-col="today" ondragover="handleDragOver(event)" ondrop="handleDrop(event)" ondragleave="handleDragLeave(event)">
+        <h3>План на день <span class="col-count" id="cnt-today"></span></h3>
+        <div id="list-today"></div>
+      </div>
+      <div class="col" data-col="next" ondragover="handleDragOver(event)" ondrop="handleDrop(event)" ondragleave="handleDragLeave(event)">
+        <h3>План на завтра <span class="col-count" id="cnt-next"></span></h3>
+        <div id="list-next"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODE: YEAR -->
+  <section class="mode" id="mode-year">
+    <div class="flex mb">
+      <div>
+        <h2 class="mode-title">Большой маршрут</h2>
+        <p class="mode-sub">годовой план</p>
+      </div>
+      <button class="btn primary right no-print" onclick="openYearTaskModal()">+ добавить цель</button>
+      <button class="btn right no-print" onclick="printMode('year')">🖨 печать</button>
+    </div>
+    <div class="year-grid" id="yearGrid"></div>
+  </section>
+
+  <!-- MODE: BUDGET -->
+  <section class="mode" id="mode-budget">
+    <div class="flex mb">
+      <div>
+        <h2 class="mode-title">Казна</h2>
+        <p class="mode-sub">бюджет маршрута</p>
+      </div>
+      <button class="btn primary right no-print" onclick="openBudgetModal()">+ добавить статью</button>
+      <button class="btn right no-print" onclick="printMode('budget')">🖨 печать</button>
+    </div>
+    <div class="filters no-print">
+      <select id="budgetFilter" onchange="renderBudget()"><option value="">Все проекты</option></select>
+    </div>
+    <div id="budgetWrap"></div>
+  </section>
+
+  <!-- MODE: STUDY -->
+  <section class="mode" id="mode-study">
+    <div class="flex mb">
+      <div>
+        <h2 class="mode-title">Учебный маршрут</h2>
+        <p class="mode-sub">учебные центры · 2027</p>
+      </div>
+      <button class="btn primary right no-print" onclick="openStudyModal()">+ добавить программу</button>
+      <button class="btn right no-print" onclick="printMode('study')">🖨 печать</button>
+    </div>
+    <div class="study-grid" id="studyGrid"></div>
+  </section>
+
+  <!-- MODE: PROJECTS -->
+  <section class="mode" id="mode-projects">
+    <div class="flex mb">
+      <div>
+        <h2 class="mode-title">Проекты</h2>
+        <p class="mode-sub">обзор по направлениям</p>
+      </div>
+      <button class="btn right no-print" onclick="printMode('projects')">🖨 печать</button>
+    </div>
+    <div id="projectsView">
+      <div class="projects-grid" id="projectsGrid"></div>
+    </div>
+    <div id="projectDetailView" style="display:none">
+      <button class="btn btn-sm" onclick="backToProjects()">← Назад к проектам</button>
+      <div id="projectDetailContent" style="margin-top:18px"></div>
+    </div>
+  </section>
+</div>
+
+<div class="print-container" id="printContainer"></div>
+
+<!-- MODALS -->
+<div class="modal-overlay no-print" id="taskModal" onclick="if(event.target===this)closeTaskModal()">
+  <div class="modal">
+    <h3>Задача</h3>
+    <div class="form-row"><label>Название</label><input id="tTitle" placeholder="Название задачи"></div>
+    <div class="form-row"><label>Дата</label><input type="date" id="tDate"></div>
+    <div class="form-row"><label>Время</label><input type="time" id="tTime"></div>
+    <div class="form-row"><label>Проект</label><select id="tProject"></select></div>
+    <div class="form-row"><label>Приоритет</label><select id="tPriority"><option value="low">Низкий</option><option value="medium">Средний</option><option value="high">Высокий</option></select></div>
+    <div class="form-row"><label>Заметка</label><textarea id="tNote" placeholder="Детали..."></textarea></div>
+    <div class="form-row"><label>Колонка</label><select id="tColumn"><option value="week">План на неделю</option><option value="today">План на день</option><option value="next">План на завтра</option></select></div>
+    <div class="form-row">
+      <label>
+        <input type="checkbox" id="tRecurring" onchange="toggleRecurring()"> Повторять каждый месяц
+      </label>
+    </div>
+    <div class="form-row recurring-row" id="recurringRow">
+      <label>День месяца (1–31)</label>
+      <input type="number" id="tRecurringDay" min="1" max="31" value="20" placeholder="20">
+      <p class="help-text">Задача будет автоматически создаваться каждого указанного числа месяца.</p>
+    </div>
+    <input type="hidden" id="tId">
+    <div class="form-actions">
+      <button class="btn" onclick="closeTaskModal()">Отмена</button>
+      <button class="btn primary" onclick="saveTask()">Сохранить</button>
+      <button class="btn coral" id="tDelete" style="display:none" onclick="deleteTask()">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay no-print" id="yearModal" onclick="if(event.target===this)closeYearModal()">
+  <div class="modal">
+    <h3>Цель года</h3>
+    <div class="form-row"><label>Название</label><input id="yTitle" placeholder="Цель"></div>
+    <div class="form-row"><label>Дата</label><input type="date" id="yDate"></div>
+    <div class="form-row"><label>Время (опционально)</label><input type="time" id="yTime"></div>
+    <div class="form-row"><label>Проект</label><select id="yProject"></select></div>
+    <div class="form-row"><label>Заметка</label><textarea id="yNote"></textarea></div>
+    <input type="hidden" id="yId">
+    <div class="form-actions">
+      <button class="btn" onclick="closeYearModal()">Отмена</button>
+      <button class="btn primary" onclick="saveYearTask()">Сохранить</button>
+      <button class="btn coral" id="yDelete" style="display:none" onclick="deleteYearTask()">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay no-print" id="budgetModal" onclick="if(event.target===this)closeBudgetModal()">
+  <div class="modal">
+    <h3>Статья бюджета</h3>
+    <div class="form-row"><label>Название</label><input id="bTitle" placeholder="Например, курс"></div>
+    <div class="form-row"><label>Описание</label><input id="bDesc" placeholder="Описание"></div>
+    <div class="form-row"><label>Дата проведения</label><input type="date" id="bDate"></div>
+    <div class="form-row"><label>Сумма, ₽</label><input type="number" id="bSum" placeholder="0"></div>
+    <div class="form-row"><label>Проект</label><select id="bProject"></select></div>
+    <div class="form-row"><label>Связь с годовой целью (опционально)</label><select id="bLink"><option value="">—</option></select></div>
+    <input type="hidden" id="bId">
+    <div class="form-actions">
+      <button class="btn" onclick="closeBudgetModal()">Отмена</button>
+      <button class="btn primary" onclick="saveBudget()">Сохранить</button>
+      <button class="btn coral" id="bDelete" style="display:none" onclick="deleteBudget()">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay no-print" id="studyModal" onclick="if(event.target===this)closeStudyModal()">
+  <div class="modal">
+    <h3>Учебная программа</h3>
+    <div class="form-row"><label>Наименование программы</label><input id="sName" placeholder="Название"></div>
+    <div class="form-row"><label>Дата начала</label><input type="date" id="sStart"></div>
+    <div class="form-row"><label>Дата окончания</label><input type="date" id="sEnd"></div>
+    <div class="form-row"><label>Сроки дистанционного этапа</label><input id="sRemote" placeholder="Например, 01.02–15.03"></div>
+    <div class="form-row"><label>Сроки очного этапа</label><input id="sOnsite" placeholder="Например, 16.03–30.03"></div>
+    <div class="form-row"><label>Адрес очного обучения</label><input id="sAddress" placeholder="Адрес"></div>
+    <div class="form-row"><label>Крайний срок подачи документов</label><input type="date" id="sDeadline"></div>
+    <div class="form-row"><label>Куда отправлять документы</label><input id="sSendTo" placeholder="Email или адрес"></div>
+    <div class="form-row"><label>Дополнительно</label><textarea id="sExtra" placeholder="Примечания..."></textarea></div>
+    <input type="hidden" id="sId">
+    <div class="form-actions">
+      <button class="btn" onclick="closeStudyModal()">Отмена</button>
+      <button class="btn primary" onclick="saveStudy()">Сохранить</button>
+      <button class="btn coral" id="sDelete" style="display:none" onclick="deleteStudy()">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay no-print" id="mergeModal" onclick="if(event.target===this)closeMergeModal()">
+  <div class="modal wide">
+    <h3>🔗 Объединить цели в большую задачу</h3>
+    <p class="help-text">Выберите несколько целей года, чтобы объединить их в одну большую задачу (например, «Пройти обучение по охране труда»).</p>
+    <div id="mergeList" style="max-height:300px;overflow-y:auto;margin-bottom:16px"></div>
+    <div class="form-row">
+      <label>Название объединённой задачи</label>
+      <input id="mergeTitle" placeholder="Например, Пройти обучение по охране труда">
+    </div>
+    <div class="form-row">
+      <label>Проект</label>
+      <select id="mergeProject"></select>
+    </div>
+    <div class="form-row">
+      <label>Целевая дата завершения</label>
+      <input type="date" id="mergeDate">
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeMergeModal()">Отмена</button>
+      <button class="btn primary" onclick="saveMergedGoal()">🔗 Объединить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay no-print" id="syncModal" onclick="if(event.target===this)closeSyncModal()">
+  <div class="modal">
+    <h3>☁️ Синхронизация через GitHub Gist</h3>
+    <p class="help-text">Данные будут автоматически сохраняться в облаке GitHub и загружаться на всех ваших устройствах. Всё бесплатно и приватно.</p>
+    <div class="form-row">
+      <label>GitHub Personal Access Token</label>
+      <input id="syncToken" type="password" placeholder="ghp_xxxxxxxxxxxx">
+      <p class="help-text">Как получить: зайдите на github.com → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token. Поставьте галочку «gist» и скопируйте токен.</p>
+    </div>
+    <div class="form-row">
+      <label>Gist ID (оставьте пустым для создания нового)</label>
+      <input id="syncGistId" placeholder="Например: a1b2c3d4e5f6789012345678">
+      <p class="help-text">ID — это последняя часть URL вашего Gist. Если оставить пустым, при первом сохранении создастся новый секретный Gist автоматически.</p>
+    </div>
+    <div class="form-row">
+      <label>
+        <input type="checkbox" id="syncAuto"> Автосинхронизация (сохранять в облако при каждом изменении)
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeSyncModal()">Отмена</button>
+      <button class="btn" onclick="testSync()">🔄 Проверить связь</button>
+      <button class="btn primary" onclick="saveSyncSettings()">💾 Сохранить настройки</button>
+    </div>
+    <div class="form-actions" style="margin-top:10px">
+      <button class="btn plum" onclick="forceUpload()">⬆️ Загрузить в облако сейчас</button>
+      <button class="btn sun" onclick="forceDownload()">⬇️ Скачать из облака сейчас</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+/* ---------- UTILS ---------- */
+const $ = id => document.getElementById(id);
+const uuid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+const fmtDate = d => d ? new Date(d).toLocaleDateString('ru-RU') : '';
+const fmtDateISO = d => d ? new Date(d).toISOString().slice(0, 10) : '';
+const fmtTime = t => t || '';
+const todayStr = () => new Date().toISOString().slice(0, 10);
+const currentMonth = () => todayStr().slice(0, 7);
+
+const weekIdFromDate = d => {
+  const date = new Date(d);
+  const y = date.getFullYear();
+  const t = new Date(y, 0, 1);
+  const w = Math.floor(((date - t) / 86400000 + (t.getDay() || 7) - 1) / 7) + 1;
+  return y + '-W' + String(w).padStart(2, '0');
+};
+const currentWeek = () => weekIdFromDate(todayStr());
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+const daysBetween = (a, b) => Math.ceil((new Date(b) - new Date(a)) / 86400000);
+const showToast = (msg) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); };
+
+/* ---------- STATE ---------- */
+let state = {
+  projects: [
+    { id: 'p1', name: 'охрана труда', color: 'mint' },
+    { id: 'p2', name: 'пожарная безопасность', color: 'coral' },
+    { id: 'p3', name: 'ГО и ЧС', color: 'sun' },
+    { id: 'p4', name: 'учеба', color: 'plum' },
+    { id: 'p5', name: 'другое', color: 'ink' }
+  ],
+  tasks: [],
+  yearTasks: [],
+  budget: [],
+  study: [],
+  recurring: [],
+  mergedGoals: [],
+  currentWeek: currentWeek()
+};
+const STORAGE_KEY = 'nedelka_v2';
+const SYNC_KEY = 'nedelka_sync_v2';
+let lsAvailable = false;
+let weekFilter = 'all';
+let syncSettings = { token: '', gistId: '', auto: false };
+let syncDebounceTimer = null;
+let selectedMergeIds = new Set();
+
+try { localStorage.setItem('__test__', '1'); localStorage.removeItem('__test__'); lsAvailable = true; }
+catch (e) { showToast('Локальное хранилище недоступно — используйте JSON'); }
+
+function loadState() {
+  if (!lsAvailable) return;
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      const defaultProjects = state.projects;
+      state = { ...state, ...parsed };
+      state.projects = defaultProjects;
+      if (!state.recurring) state.recurring = [];
+      if (!state.mergedGoals) state.mergedGoals = [];
+      if (!state.currentWeek) state.currentWeek = currentWeek();
+    } catch (e) { console.error(e); }
+  }
+  const syncRaw = localStorage.getItem(SYNC_KEY);
+  if (syncRaw) { try { syncSettings = JSON.parse(syncRaw); } catch(e){} }
+}
+function saveState() { if (!lsAvailable) return; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+function saveSyncSettingsLocal() { if (!lsAvailable) return; try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncSettings)); } catch(e){} }
+
+/* ---------- RECURRING TASKS ---------- */
+function processRecurring() {
+  const today = todayStr();
+  const currentM = currentMonth();
+  let added = 0;
+  state.recurring.forEach(rec => {
+    if (!rec.active) return;
+    const day = String(rec.day || 20).padStart(2, '0');
+    const targetDate = currentM + '-' + day;
+    if (targetDate < today) return; // don't add past dates
+    // Check if already created for this month
+    const alreadyExists = state.tasks.some(t =>
+      t.recurringId === rec.id &&
+      t.date && t.date.startsWith(currentM)
+    );
+    if (!alreadyExists) {
+      state.tasks.push({
+        id: uuid(),
+        title: rec.title,
+        date: targetDate,
+        time: rec.time || '',
+        projectId: rec.projectId,
+        priority: rec.priority || 'medium',
+        note: rec.note || '',
+        column: 'week',
+        weekId: weekIdFromDate(targetDate),
+        recurringId: rec.id
+      });
+      added++;
+    }
+  });
+  if (added > 0) { saveState(); triggerAutoSync(); }
+}
+
+function toggleRecurring() {
+  const checked = $('tRecurring').checked;
+  $('recurringRow').classList.toggle('show', checked);
+}
+
+/* ---------- SYNC UI ---------- */
+function updateSyncStatus(status, text) {
+  const el = $('syncStatus');
+  el.className = 'sync-status ' + status;
+  el.textContent = text;
+}
+function openSyncModal() {
+  $('syncToken').value = syncSettings.token || '';
+  $('syncGistId').value = syncSettings.gistId || '';
+  $('syncAuto').checked = syncSettings.auto || false;
+  $('syncModal').classList.add('open');
+}
+function closeSyncModal() { $('syncModal').classList.remove('open'); }
+function saveSyncSettings() {
+  syncSettings.token = $('syncToken').value.trim();
+  syncSettings.gistId = $('syncGistId').value.trim();
+  syncSettings.auto = $('syncAuto').checked;
+  saveSyncSettingsLocal();
+  updateSyncStatus(syncSettings.token ? 'ok' : 'off', syncSettings.token ? 'облако настроено' : 'без облака');
+  closeSyncModal();
+  showToast('Настройки синхронизации сохранены');
+  if (syncSettings.token && syncSettings.auto) { forceDownload(); }
+}
+
+/* ---------- GIST SYNC ---------- */
+const GIST_FILENAME = 'nedelka-data.json';
+async function testSync() {
+  const token = $('syncToken').value.trim();
+  if (!token) { showToast('Введите токен'); return; }
+  updateSyncStatus('syncing', 'проверка...');
+  try {
+    const res = await fetch('https://api.github.com/user', {
+      headers: { 'Authorization': 'token ' + token, 'Accept': 'application/vnd.github.v3+json' }
+    });
+    if (res.ok) {
+      const user = await res.json();
+      updateSyncStatus('ok', 'GitHub: ' + user.login);
+      showToast('Связь с GitHub OK');
+    } else {
+      updateSyncStatus('error', 'ошибка токена');
+      showToast('Ошибка токена: ' + res.status);
+    }
+  } catch (e) {
+    updateSyncStatus('error', 'нет сети');
+    showToast('Ошибка сети');
+  }
+}
+async function forceUpload() {
+  if (!syncSettings.token) { showToast('Сначала настройте токен'); openSyncModal(); return; }
+  updateSyncStatus('syncing', 'сохраняю...');
+  try {
+    const payload = {
+      description: 'Неделька — автосинхронизация',
+      files: { [GIST_FILENAME]: { content: JSON.stringify(state, null, 2) } }
+    };
+    let res;
+    if (syncSettings.gistId) {
+      res = await fetch('https://api.github.com/gists/' + syncSettings.gistId, {
+        method: 'PATCH',
+        headers: { 'Authorization': 'token ' + syncSettings.token, 'Content-Type': 'application/json', 'Accept': 'application/vnd.github.v3+json' },
+        body: JSON.stringify(payload)
+      });
+    } else {
+      payload.public = false;
+      res = await fetch('https://api.github.com/gists', {
+        method: 'POST',
+        headers: { 'Authorization': 'token ' + syncSettings.token, 'Content-Type': 'application/json', 'Accept': 'application/vnd.github.v3+json' },
+        body: JSON.stringify(payload)
+      });
+    }
+    if (res.ok) {
+      const data = await res.json();
+      if (!syncSettings.gistId && data.id) {
+        syncSettings.gistId = data.id;
+        saveSyncSettingsLocal();
+      }
+      updateSyncStatus('ok', 'сохранено в облаке');
+      showToast('Данные загружены в облако');
+    } else {
+      const err = await res.json().catch(()=>({}));
+      updateSyncStatus('error', 'ошибка сохранения');
+      showToast('Ошибка: ' + (err.message || res.status));
+    }
+  } catch (e) {
+    updateSyncStatus('error', 'ошибка сети');
+    showToast('Ошибка сети при сохранении');
+  }
+}
+async function forceDownload() {
+  if (!syncSettings.token) { showToast('Сначала настройте токен'); openSyncModal(); return; }
+  if (!syncSettings.gistId) { showToast('Сначала сохраните в облако (создастся Gist)'); return; }
+  updateSyncStatus('syncing', 'загружаю...');
+  try {
+    const res = await fetch('https://api.github.com/gists/' + syncSettings.gistId, {
+      headers: { 'Authorization': 'token ' + syncSettings.token, 'Accept': 'application/vnd.github.v3+json' }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const file = data.files && data.files[GIST_FILENAME];
+      if (file && file.content) {
+        const parsed = JSON.parse(file.content);
+        const defaultProjects = state.projects;
+        state = { ...state, ...parsed };
+        state.projects = defaultProjects;
+        if (!state.recurring) state.recurring = [];
+        if (!state.mergedGoals) state.mergedGoals = [];
+        if (!state.currentWeek) state.currentWeek = currentWeek();
+        saveState();
+        renderWeekRoute(); renderWeek(); renderYear(); renderBudget(); renderStudy(); renderProjects();
+        updateSyncStatus('ok', 'синхронизировано');
+        showToast('Данные загружены из облака');
+      } else {
+        updateSyncStatus('error', 'файл не найден');
+        showToast('Файл не найден в Gist');
+      }
+    } else {
+      updateSyncStatus('error', 'ошибка загрузки');
+      showToast('Ошибка загрузки: ' + res.status);
+    }
+  } catch (e) {
+    updateSyncStatus('error', 'ошибка сети');
+    showToast('Ошибка сети при загрузке');
+  }
+}
+function triggerAutoSync() {
+  if (!syncSettings.token || !syncSettings.auto) return;
+  if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
+  syncDebounceTimer = setTimeout(() => { forceUpload(); }, 3000);
+}
+
+/* ---------- PROJECTS ---------- */
+const projectColors = { mint: '#2EC4A6', coral: '#FF7A5C', sun: '#FFC94D', plum: '#7C6BD9', ink: '#2B2350' };
+function projectOptions(selId, allowEmpty = false) {
+  const sel = $(selId); sel.innerHTML = '';
+  if (allowEmpty) { const o = document.createElement('option'); o.value = ''; o.textContent = '—'; sel.appendChild(o); }
+  state.projects.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel.appendChild(o); });
+}
+function getProject(id) { return state.projects.find(p => p.id === id) || { name: 'Без проекта', color: 'ink' }; }
+
+/* ---------- NAV ---------- */
+function switchMode(mode) {
+  document.querySelectorAll('.mode').forEach(m => m.classList.remove('active'));
+  $('mode-' + mode).classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  if (mode === 'week') renderWeek();
+  if (mode === 'year') renderYear();
+  if (mode === 'budget') renderBudget();
+  if (mode === 'study') renderStudy();
+  if (mode === 'projects') renderProjects();
+}
+
+/* ---------- WEEK FILTER ---------- */
+function setWeekFilter(filter) {
+  weekFilter = filter;
+  document.querySelectorAll('.week-filter .btn').forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+  const section = $('mode-week');
+  section.classList.remove('filtered-week', 'filtered-today', 'filtered-next');
+  if (filter !== 'all') section.classList.add('filtered-' + filter);
+  // Sync print filter
+  const pf = $('printFilter');
+  if (pf) { pf.value = filter === 'all' ? 'week' : filter; }
+  renderWeek();
+}
+
+function syncPrintFilter(val) {
+  // When print filter changes, optionally sync screen filter too
+  if (val === 'week') setWeekFilter('all');
+  else setWeekFilter(val);
+}
+
+/* ---------- WEEK HEADER ---------- */
+function renderWeekRoute() {
+  const w = state.currentWeek;
+  const weekDays = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+  const container = $('weekRoute');
+  const badge = $('weekBadge');
+  if (!container) return;
+  const today = todayStr();
+  const base = new Date();
+  const day = base.getDay() || 7;
+  base.setDate(base.getDate() - day + 1);
+  let html = '<div class="seg">';
+  weekDays.forEach((label, idx) => {
+    const d = addDays(base, idx);
+    const isToday = d === today;
+    html += `<span class="${isToday ? 'today filled' : 'filled'}" title="${fmtDate(d)}"></span>`;
+  });
+  html += '</div><div class="labels">' + weekDays.map(l => `<span>${l}</span>`).join('') + '</div>';
+  container.innerHTML = html;
+  if (badge) badge.textContent = w;
+}
+function changeWeek(dir) {
+  if (dir === 0) state.currentWeek = currentWeek();
+  else {
+    const [y, wn] = state.currentWeek.split('-W').map(Number);
+    const d = new Date(y, 0, 1); const day = d.getDay() || 7;
+    d.setDate(d.getDate() - (day > 1 ? day - 1 : 0) + (wn - 1 + dir) * 7);
+    state.currentWeek = weekIdFromDate(d.toISOString().slice(0, 10));
+  }
+  saveState(); renderWeekRoute(); renderWeek();
+}
+/* ---------- WEEK MODE ---------- */
+function renderWeek() {
+  renderWeekRoute();
+  const w = state.currentWeek;
+  const weekTasks = state.tasks.filter(t => t.weekId === w);
+  const micro = $('weekMicro');
+  if (weekTasks.length === 0) micro.textContent = 'Начните с плана — добавьте первую задачу';
+  else if (weekFilter !== 'all') {
+    const names = { week: 'неделе', today: 'дне', next: 'завтра' };
+    micro.textContent = 'Показан план на ' + names[weekFilter];
+  } else micro.textContent = 'Не успел сегодня? Шаг перенесём на завтра';
+
+  ['week', 'today', 'next'].forEach(col => {
+    const list = $('list-' + col); const cnt = $('cnt-' + col);
+    let tasks = state.tasks.filter(t => t.column === col && t.weekId === w);
+    tasks.sort((a, b) => { if (a.time && b.time) return a.time.localeCompare(b.time); if (a.time) return -1; if (b.time) return 1; return 0; });
+    cnt.textContent = '(' + tasks.length + ')';
+    list.innerHTML = tasks.length ? tasks.map(t => taskHTML(t, 'week')).join('') : '<div class="empty">Пока нет задач</div>';
+  });
+}
+function taskHTML(t, context) {
+  const p = getProject(t.projectId);
+  const time = t.time ? `<span style="color:var(--coral)">${fmtTime(t.time)}</span> · ` : '';
+  const date = t.date ? fmtDate(t.date) + ' · ' : '';
+  const note = t.note ? `<div class="note">${escapeHtml(t.note)}</div>` : '';
+  const recBadge = t.recurringId ? '<span style="font-size:10px;background:var(--sun);padding:1px 6px;border-radius:999px;margin-left:4px">↻</span>' : '';
+  const dragAttrs = context === 'week' ? `draggable="true" ondragstart="handleDragStart(event,'${t.id}')" ondragend="handleDragEnd(event)"` : '';
+  const toWeek = context === 'year' ? `<button class="btn btn-sm" onclick="takeToWeekFromYear('${t.id}')">в неделю</button>` : '';
+  return `<div class="task" ${dragAttrs} data-id="${t.id}">
+    <div class="stripe" style="background:${projectColors[p.color] || projectColors.ink}"></div>
+    <div class="cb" onclick="completeTask('${t.id}')">✓</div>
+    <div class="body">
+      <div class="title">${escapeHtml(t.title)}${recBadge}</div>
+      <div class="meta">${time}${date}${escapeHtml(p.name)} · ${priorityLabel(t.priority)}</div>
+      ${note}
+    </div>
+    <div class="actions no-print">${toWeek}<button class="btn btn-sm" onclick="editTask('${t.id}')">✎</button></div>
+  </div>`;
+}
+function escapeHtml(text) { if (!text) return ''; return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function priorityLabel(p) { const map = { low: 'низкий', medium: 'средний', high: 'высокий' }; return map[p] || p; }
+
+/* Task CRUD */
+function openTaskModal(id) {
+  projectOptions('tProject');
+  if (id) {
+    const t = state.tasks.find(x => x.id === id);
+    if (!t) return;
+    $('tId').value = t.id; $('tTitle').value = t.title; $('tDate').value = t.date || '';
+    $('tTime').value = t.time || ''; $('tProject').value = t.projectId;
+    $('tPriority').value = t.priority; $('tNote').value = t.note || '';
+    $('tColumn').value = t.column; $('tDelete').style.display = 'inline-flex';
+    // Check if this is a recurring task instance
+    const rec = state.recurring.find(r => r.id === t.recurringId);
+    $('tRecurring').checked = !!rec;
+    $('recurringRow').classList.toggle('show', !!rec);
+    if (rec) $('tRecurringDay').value = rec.day || 20;
+  } else {
+    $('tId').value = ''; $('tTitle').value = ''; $('tDate').value = '';
+    $('tTime').value = ''; $('tProject').selectedIndex = 0;
+    $('tPriority').value = 'medium'; $('tNote').value = '';
+    $('tColumn').value = 'week'; $('tDelete').style.display = 'none';
+    $('tRecurring').checked = false; $('recurringRow').classList.remove('show');
+    $('tRecurringDay').value = 20;
+  }
+  $('taskModal').classList.add('open');
+}
+function closeTaskModal() { $('taskModal').classList.remove('open'); }
+function saveTask() {
+  const id = $('tId').value || uuid();
+  const isRecurring = $('tRecurring').checked;
+  const recurringDay = parseInt($('tRecurringDay').value) || 20;
+
+  const obj = {
+    id, title: $('tTitle').value.trim(), date: $('tDate').value,
+    time: $('tTime').value, projectId: $('tProject').value,
+    priority: $('tPriority').value, note: $('tNote').value.trim(),
+    column: $('tColumn').value, weekId: state.currentWeek
+  };
+
+  const idx = state.tasks.findIndex(x => x.id === id);
+  if (idx >= 0) {
+    const oldTask = state.tasks[idx];
+    obj.recurringId = oldTask.recurringId;
+    state.tasks[idx] = obj;
+  } else {
+    state.tasks.push(obj);
+  }
+
+  // Handle recurring
+  if (isRecurring) {
+    const existingRec = state.recurring.find(r => r.id === obj.recurringId);
+    const recId = obj.recurringId || uuid();
+    const recObj = {
+      id: recId, title: obj.title, time: obj.time,
+      projectId: obj.projectId, priority: obj.priority,
+      note: obj.note, day: recurringDay, active: true
+    };
+    if (existingRec) {
+      const ridx = state.recurring.findIndex(r => r.id === recId);
+      state.recurring[ridx] = recObj;
+    } else {
+      state.recurring.push(recObj);
+      obj.recurringId = recId;
+    }
+    // Generate first instance
+    processRecurring();
+  } else {
+    // Remove from recurring if unchecked
+    if (obj.recurringId) {
+      state.recurring = state.recurring.filter(r => r.id !== obj.recurringId);
+      delete obj.recurringId;
+    }
+  }
+
+  saveState(); triggerAutoSync(); closeTaskModal(); renderWeek(); showToast('Сохранено');
+}
+function editTask(id) { openTaskModal(id); }
+function deleteTask() {
+  const id = $('tId').value;
+  const t = state.tasks.find(x => x.id === id);
+  if (t && t.recurringId) {
+    state.recurring = state.recurring.filter(r => r.id !== t.recurringId);
+  }
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  saveState(); triggerAutoSync(); closeTaskModal(); renderWeek(); showToast('Удалено');
+}
+function completeTask(id) {
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  saveState(); triggerAutoSync(); renderWeek(); showToast('Выполнено');
+}
+
+/* Drag and drop */
+let draggedId = null;
+function handleDragStart(e, id) { draggedId = id; e.target.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; }
+function handleDragEnd(e) { e.target.classList.remove('dragging'); document.querySelectorAll('.col').forEach(c => c.classList.remove('drag-over')); }
+function handleDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function handleDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+function handleDrop(e) {
+  e.preventDefault(); const col = e.currentTarget.dataset.col; e.currentTarget.classList.remove('drag-over');
+  if (!draggedId) return; const t = state.tasks.find(x => x.id === draggedId);
+  if (t) { t.column = col; saveState(); triggerAutoSync(); renderWeek(); } draggedId = null;
+}
+
+/* Touch DnD */
+let touchId = null;
+document.addEventListener('touchstart', e => { const task = e.target.closest('.task'); if (!task || task.draggable === false) return; touchId = task.dataset.id; }, { passive: true });
+document.addEventListener('touchend', e => { if (!touchId) return; const col = e.target.closest('.col'); if (col) { const t = state.tasks.find(x => x.id === touchId); if (t) { t.column = col.dataset.col; saveState(); triggerAutoSync(); renderWeek(); } } touchId = null; }, { passive: true });
+
+/* ---------- YEAR MODE ---------- */
+function renderYear() {
+  const grid = $('yearGrid');
+  const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  let html = '';
+  months.forEach((m, idx) => {
+    const monthTasks = state.yearTasks.filter(t => t.date && new Date(t.date).getMonth() === idx).sort((a, b) => {
+      const ad = new Date((a.date || '0000-00-00') + 'T' + (a.time || '00:00')).getTime();
+      const bd = new Date((b.date || '0000-00-00') + 'T' + (b.time || '00:00')).getTime();
+      return ad - bd;
+    });
+    const items = monthTasks.length ? monthTasks.map(t => yearTaskHTML(t)).join('') : '<div class="empty" style="padding:10px">Нет целей</div>';
+    html += `<div class="month-col"><h4>${m}</h4><div>${items}</div></div>`;
+  });
+  grid.innerHTML = html;
+  updateBudgetLinkOptions();
+}
+function yearTaskHTML(t) {
+  const p = getProject(t.projectId);
+  const time = t.time ? fmtTime(t.time) + ' · ' : '';
+  return `<div class="task" style="margin-bottom:8px">
+    <div class="stripe" style="background:${projectColors[p.color] || projectColors.ink}"></div>
+    <div class="body"><div class="title">${escapeHtml(t.title)}</div><div class="meta">${time}${fmtDate(t.date)} · ${escapeHtml(p.name)}</div></div>
+    <div class="actions no-print"><button class="btn btn-sm" onclick="takeToWeekFromYear('${t.id}')">в неделю</button><button class="btn btn-sm" onclick="editYearTask('${t.id}')">✎</button></div>
+  </div>`;
+}
+function openYearTaskModal(id) {
+  projectOptions('yProject');
+  if (id) { const t = state.yearTasks.find(x => x.id === id); if (!t) return; $('yId').value = t.id; $('yTitle').value = t.title; $('yDate').value = t.date || ''; $('yTime').value = t.time || ''; $('yProject').value = t.projectId; $('yNote').value = t.note || ''; $('yDelete').style.display = 'inline-flex'; }
+  else { $('yId').value = ''; $('yTitle').value = ''; $('yDate').value = ''; $('yTime').value = ''; $('yProject').selectedIndex = 0; $('yNote').value = ''; $('yDelete').style.display = 'none'; }
+  $('yearModal').classList.add('open');
+}
+function closeYearModal() { $('yearModal').classList.remove('open'); }
+function saveYearTask() {
+  const id = $('yId').value || uuid();
+  const obj = { id, title: $('yTitle').value.trim(), date: $('yDate').value, time: $('yTime').value, projectId: $('yProject').value, note: $('yNote').value.trim() };
+  const idx = state.yearTasks.findIndex(x => x.id === id);
+  if (idx >= 0) state.yearTasks[idx] = obj; else state.yearTasks.push(obj);
+  saveState(); triggerAutoSync(); closeYearModal(); renderYear(); showToast('Сохранено');
+}
+function editYearTask(id) { openYearTaskModal(id); }
+function deleteYearTask() { const id = $('yId').value; state.yearTasks = state.yearTasks.filter(t => t.id !== id); saveState(); triggerAutoSync(); closeYearModal(); renderYear(); showToast('Удалено'); }
+function takeToWeekFromYear(id) { const t = state.yearTasks.find(x => x.id === id); if (!t) return; state.tasks.push({ ...t, column: 'week', weekId: state.currentWeek, id: uuid() }); saveState(); triggerAutoSync(); showToast('Перенесено в неделю'); renderYear(); }
+/* ---------- BUDGET MODE ---------- */
+function renderBudget() {
+  const filter = $('budgetFilter').value;
+  const items = filter ? state.budget.filter(b => b.projectId === filter) : state.budget.slice();
+  items.sort((a, b) => { if (!a.date) return 1; if (!b.date) return -1; return a.date.localeCompare(b.date); });
+  const total = items.reduce((s, b) => s + (+b.sum || 0), 0);
+  const byMonth = {};
+  items.forEach(b => { if (b.date) { const m = b.date.slice(0, 7); byMonth[m] = (byMonth[m] || 0) + (+b.sum || 0); } });
+  let monthHtml = Object.entries(byMonth).sort().map(([m, s]) => `<span class="chip">${m}: ${s.toLocaleString('ru-RU')} ₽</span>`).join('');
+  const wrap = $('budgetWrap');
+  if (!items.length) { wrap.innerHTML = '<div class="empty">Пока нет статей</div>'; return; }
+  let rows = items.map(b => {
+    const p = getProject(b.projectId);
+    return `<tr><td><span class="chip" style="border-color:${projectColors[p.color] || projectColors.ink}">${escapeHtml(p.name)}</span></td><td>${escapeHtml(b.title)}</td><td>${escapeHtml(b.desc) || '—'}</td><td>${fmtDate(b.date)}</td><td style="text-align:right;font-weight:800">${(+b.sum || 0).toLocaleString('ru-RU')} ₽</td><td class="no-print"><button class="btn btn-sm" onclick="editBudget('${b.id}')">✎</button></td></tr>`;
+  }).join('');
+  wrap.innerHTML = `<div class="budget-total">Итого: ${total.toLocaleString('ru-RU')} ₽</div><div style="margin:10px 0">${monthHtml}</div><table class="budget-table"><thead><tr><th>Проект</th><th>Статья</th><th>Описание</th><th>Дата</th><th>Сумма</th><th class="no-print"></th></tr></thead><tbody>${rows}</tbody></table>`;
+  updateBudgetFilter();
+}
+function updateBudgetFilter() { const sel = $('budgetFilter'); const cur = sel.value; sel.innerHTML = '<option value="">Все проекты</option>'; state.projects.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel.appendChild(o); }); sel.value = cur; }
+function updateBudgetLinkOptions() { const sel = $('bLink'); if (!sel) return; sel.innerHTML = '<option value="">—</option>'; state.yearTasks.forEach(t => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.title; sel.appendChild(o); }); }
+function openBudgetModal(id) { projectOptions('bProject'); updateBudgetLinkOptions(); if (id) { const b = state.budget.find(x => x.id === id); if (!b) return; $('bId').value = b.id; $('bTitle').value = b.title; $('bDesc').value = b.desc || ''; $('bDate').value = b.date || ''; $('bSum').value = b.sum || ''; $('bProject').value = b.projectId; $('bLink').value = b.linkYearId || ''; $('bDelete').style.display = 'inline-flex'; } else { $('bId').value = ''; $('bTitle').value = ''; $('bDesc').value = ''; $('bDate').value = ''; $('bSum').value = ''; $('bProject').selectedIndex = 0; $('bLink').value = ''; $('bDelete').style.display = 'none'; } $('budgetModal').classList.add('open'); }
+function closeBudgetModal() { $('budgetModal').classList.remove('open'); }
+function saveBudget() { const id = $('bId').value || uuid(); const obj = { id, title: $('bTitle').value.trim(), desc: $('bDesc').value.trim(), date: $('bDate').value, sum: +($('bSum').value || 0), projectId: $('bProject').value, linkYearId: $('bLink').value || null }; const idx = state.budget.findIndex(x => x.id === id); if (idx >= 0) state.budget[idx] = obj; else state.budget.push(obj); saveState(); triggerAutoSync(); closeBudgetModal(); renderBudget(); showToast('Сохранено'); }
+function editBudget(id) { openBudgetModal(id); }
+function deleteBudget() { const id = $('bId').value; state.budget = state.budget.filter(b => b.id !== id); saveState(); triggerAutoSync(); closeBudgetModal(); renderBudget(); showToast('Удалено'); }
+
+/* ---------- STUDY MODE ---------- */
+function renderStudy() {
+  const grid = $('studyGrid');
+  const items = state.study.slice().sort((a, b) => { if (a.deadline && b.deadline) return a.deadline.localeCompare(b.deadline); if (a.start && b.start) return a.start.localeCompare(b.start); return 0; });
+  if (!items.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">Пока нет программ</div>'; return; }
+  const today = todayStr();
+  grid.innerHTML = items.map(s => {
+    const daysLeft = s.deadline ? daysBetween(today, s.deadline) : 999;
+    const urgent = daysLeft <= 7 && daysLeft >= 0;
+    const progress = studyProgress(s, today);
+    return `<div class="study-card ${urgent ? 'urgent' : ''}"><h4>${escapeHtml(s.name)}</h4>
+      <div class="field"><b>Начало:</b> ${fmtDate(s.start) || '—'}</div><div class="field"><b>Окончание:</b> ${fmtDate(s.end) || '—'}</div>
+      <div class="field"><b>Дистанционный этап:</b> ${escapeHtml(s.remote) || '—'}</div><div class="field"><b>Очный этап:</b> ${escapeHtml(s.onsite) || '—'}</div>
+      <div class="field"><b>Адрес:</b> ${escapeHtml(s.address) || '—'}</div>
+      <div class="field" style="color:${urgent ? 'var(--coral)' : 'inherit'};font-weight:${urgent ? 800 : 400}"><b>Дедлайн подачи:</b> ${fmtDate(s.deadline) || '—'} ${urgent ? '· скоро!' : ''}</div>
+      <div class="field"><b>Отправлять:</b> ${escapeHtml(s.sendTo) || '—'}</div>
+      ${s.extra ? `<div class="field"><b>Дополнительно:</b> ${escapeHtml(s.extra)}</div>` : ''}
+      <div class="pbar">${[0, 1, 2, 3].map(i => `<i class="${i < progress ? 'f' : ''}"></i>`).join('')}</div>
+      <div class="actions no-print" style="margin-top:12px"><button class="btn btn-sm" onclick="editStudy('${s.id}')">✎</button><button class="btn btn-sm coral" onclick="deleteStudyItem('${s.id}')">Удалить</button></div></div>`;
+  }).join('');
+}
+function studyProgress(s, today) {
+  if (!s.start) return 0;
+  if (s.deadline && today <= s.deadline) return 1;
+  if (s.remote) { const remoteEnd = parseDateFromRange(s.remote); if (remoteEnd && today <= remoteEnd) return 2; }
+  if (s.onsite) { const onsiteEnd = parseDateFromRange(s.onsite); if (onsiteEnd && today <= onsiteEnd) return 3; if (onsiteEnd && today > onsiteEnd) return 4; }
+  return 0;
+}
+function parseDateFromRange(str) {
+  if (!str) return null; const parts = str.split(/[–\-]/); if (!parts.length) return null;
+  const last = parts[parts.length - 1].trim();
+  if (/^\d{2}\.\d{2}\.\d{4}$/.test(last)) { const [d, m, y] = last.split('.'); return `${y}-${m}-${d}`; }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(last)) return last; return null;
+}
+function openStudyModal(id) {
+  if (id) { const s = state.study.find(x => x.id === id); if (!s) return; $('sId').value = s.id; $('sName').value = s.name; $('sStart').value = s.start || ''; $('sEnd').value = s.end || ''; $('sRemote').value = s.remote || ''; $('sOnsite').value = s.onsite || ''; $('sAddress').value = s.address || ''; $('sDeadline').value = s.deadline || ''; $('sSendTo').value = s.sendTo || ''; $('sExtra').value = s.extra || ''; $('sDelete').style.display = 'inline-flex'; }
+  else { $('sId').value = ''; $('sName').value = ''; $('sStart').value = ''; $('sEnd').value = ''; $('sRemote').value = ''; $('sOnsite').value = ''; $('sAddress').value = ''; $('sDeadline').value = ''; $('sSendTo').value = ''; $('sExtra').value = ''; $('sDelete').style.display = 'none'; }
+  $('studyModal').classList.add('open');
+}
+function closeStudyModal() { $('studyModal').classList.remove('open'); }
+function saveStudy() { const id = $('sId').value || uuid(); const obj = { id, name: $('sName').value.trim(), start: $('sStart').value, end: $('sEnd').value, remote: $('sRemote').value.trim(), onsite: $('sOnsite').value.trim(), address: $('sAddress').value.trim(), deadline: $('sDeadline').value, sendTo: $('sSendTo').value.trim(), extra: $('sExtra').value.trim() }; const idx = state.study.findIndex(x => x.id === id); if (idx >= 0) state.study[idx] = obj; else state.study.push(obj); saveState(); triggerAutoSync(); closeStudyModal(); renderStudy(); showToast('Сохранено'); }
+function editStudy(id) { openStudyModal(id); }
+function deleteStudyItem(id) { state.study = state.study.filter(s => s.id !== id); saveState(); triggerAutoSync(); renderStudy(); showToast('Удалено'); }
+function deleteStudy() { const id = $('sId').value; deleteStudyItem(id); closeStudyModal(); }
+
+/* ---------- PROJECTS MODE ---------- */
+function renderProjects() {
+  const grid = $('projectsGrid');
+  if (!grid) return;
+
+  let html = '';
+  state.projects.forEach(p => {
+    const pTasks = state.tasks.filter(t => t.projectId === p.id);
+    const pYear = state.yearTasks.filter(t => t.projectId === p.id);
+    const pBudget = state.budget.filter(b => b.projectId === p.id);
+    const pStudy = state.study.filter(s => {
+      // Study items don't have projectId, so we match by name keywords
+      const name = (s.name || '').toLowerCase();
+      return (p.id === 'p1' && name.includes('охрана')) ||
+             (p.id === 'p2' && name.includes('пожар')) ||
+             (p.id === 'p3' && (name.includes('го') || name.includes('чс'))) ||
+             (p.id === 'p4' && name.includes('учеб')) ||
+             p.id === 'p5';
+    });
+    const totalBudget = pBudget.reduce((s, b) => s + (+b.sum || 0), 0);
+
+    html += `<div class="project-card" onclick="openProjectDetail('${p.id}')">
+      <div class="stripe-big" style="background:${projectColors[p.color] || projectColors.ink}"></div>
+      <h4>${escapeHtml(p.name)}</h4>
+      <div class="stats">
+        <span class="stat"><b>${pTasks.length}</b> задач недели</span>
+        <span class="stat"><b>${pYear.length}</b> целей года</span>
+        <span class="stat"><b>${pBudget.length}</b> статей бюджета</span>
+        ${totalBudget > 0 ? `<span class="stat"><b>${totalBudget.toLocaleString('ru-RU')} ₽</b></span>` : ''}
+      </div>
+    </div>`;
+  });
+
+  // Add recurring tasks card
+  const recCount = state.recurring ? state.recurring.length : 0;
+  html += `<div class="project-card" onclick="showRecurringManager()">
+    <div class="stripe-big" style="background:var(--sun)"></div>
+    <h4>↻ Повторяющиеся задачи</h4>
+    <div class="stats">
+      <span class="stat"><b>${recCount}</b> активных шаблонов</span>
+      <span class="stat">Создаются ежемесячно</span>
+    </div>
+  </div>`;
+
+  // Add merge goals card
+  const mgCount = state.mergedGoals ? state.mergedGoals.length : 0;
+  html += `<div class="project-card" onclick="showMergeManager()">
+    <div class="stripe-big" style="background:var(--plum)"></div>
+    <h4>🔗 Объединённые цели</h4>
+    <div class="stats">
+      <span class="stat"><b>${mgCount}</b> больших задач</span>
+      <span class="stat">Из целей года</span>
+    </div>
+  </div>`;
+
+  grid.innerHTML = html;
+}
+
+function openProjectDetail(projectId) {
+  const p = getProject(projectId);
+  if (!p) return;
+  $('projectsView').style.display = 'none';
+  $('projectDetailView').style.display = 'block';
+
+  const pTasks = state.tasks.filter(t => t.projectId === projectId).sort((a, b) => {
+    if (a.date && b.date) return a.date.localeCompare(b.date);
+    return 0;
+  });
+  const pYear = state.yearTasks.filter(t => t.projectId === projectId).sort((a, b) => {
+    if (a.date && b.date) return a.date.localeCompare(b.date);
+    return 0;
+  });
+  const pBudget = state.budget.filter(b => b.projectId === projectId);
+  const totalBudget = pBudget.reduce((s, b) => s + (+b.sum || 0), 0);
+
+  // Find merged goals for this project
+  const pMerged = (state.mergedGoals || []).filter(mg => mg.projectId === projectId);
+
+  let html = `<h2 style="font-family:Unbounded,sans-serif;font-size:22px;margin-bottom:4px">${escapeHtml(p.name)}</h2>
+    <div style="width:40px;height:6px;border-radius:999px;background:${projectColors[p.color] || projectColors.ink};margin-bottom:18px"></div>`;
+
+  // Merged goals section
+  if (pMerged.length) {
+    html += `<h3 style="font-family:Unbounded,sans-serif;font-size:15px;margin-bottom:12px">🔗 Объединённые большие задачи</h3>`;
+    pMerged.forEach(mg => {
+      const subtasks = (mg.yearTaskIds || []).map(id => state.yearTasks.find(t => t.id === id)).filter(Boolean);
+      html += `<div class="goal-group">
+        <h4>${escapeHtml(mg.title)} ${mg.targetDate ? '· до ' + fmtDate(mg.targetDate) : ''}</h4>
+        <div style="font-size:12px;opacity:.7;margin-bottom:8px">${subtasks.length} подзадач</div>`;
+      subtasks.forEach(st => {
+        html += `<div class="subtask">${escapeHtml(st.title)} ${st.date ? '· ' + fmtDate(st.date) : ''}</div>`;
+      });
+      html += `<div class="actions no-print" style="margin-top:10px">
+        <button class="btn btn-sm coral" onclick="deleteMergedGoal('${mg.id}')">Удалить объединение</button>
+      </div></div>`;
+    });
+  }
+
+  // Year goals
+  if (pYear.length) {
+    html += `<h3 style="font-family:Unbounded,sans-serif;font-size:15px;margin:20px 0 12px">🎯 Цели года</h3>`;
+    html += `<div style="margin-bottom:16px"><button class="btn btn-sm plum" onclick="openMergeModal('${projectId}')">🔗 Объединить цели в большую задачу</button></div>`;
+    html += pYear.map(t => yearTaskHTML(t)).join('');
+  } else {
+    html += `<div class="empty" style="padding:20px">Нет целей на год</div>`;
+  }
+
+  // Weekly tasks
+  if (pTasks.length) {
+    html += `<h3 style="font-family:Unbounded,sans-serif;font-size:15px;margin:20px 0 12px">📋 Задачи недель</h3>`;
+    html += pTasks.map(t => taskHTML(t, 'project')).join('');
+  }
+
+  // Budget
+  if (pBudget.length) {
+    html += `<h3 style="font-family:Unbounded,sans-serif;font-size:15px;margin:20px 0 12px">💰 Бюджет · ${totalBudget.toLocaleString('ru-RU')} ₽</h3>`;
+    html += `<table class="budget-table"><thead><tr><th>Статья</th><th>Описание</th><th>Дата</th><th>Сумма</th></tr></thead><tbody>`;
+    pBudget.forEach(b => {
+      html += `<tr><td>${escapeHtml(b.title)}</td><td>${escapeHtml(b.desc) || '—'}</td><td>${fmtDate(b.date)}</td><td style="text-align:right;font-weight:800">${(+b.sum || 0).toLocaleString('ru-RU')} ₽</td></tr>`;
+    });
+    html += '</tbody></table>';
+  }
+
+  $('projectDetailContent').innerHTML = html;
+}
+
+function backToProjects() {
+  $('projectsView').style.display = 'block';
+  $('projectDetailView').style.display = 'none';
+  renderProjects();
+}
+
+/* ---------- MERGE GOALS ---------- */
+function openMergeModal(projectId) {
+  selectedMergeIds = new Set();
+  projectOptions('mergeProject');
+  $('mergeProject').value = projectId;
+  $('mergeTitle').value = '';
+  $('mergeDate').value = '';
+
+  const pYear = state.yearTasks.filter(t => t.projectId === projectId);
+  if (!pYear.length) { showToast('Нет целей для объединения'); return; }
+
+  const list = $('mergeList');
+  list.innerHTML = pYear.map(t => {
+    return `<div class="task" style="margin-bottom:6px;cursor:pointer" onclick="toggleMergeSelect('${t.id}', this)">
+      <div class="cb" style="margin-right:6px" id="cb-${t.id}"></div>
+      <div class="body">
+        <div class="title">${escapeHtml(t.title)}</div>
+        <div class="meta">${fmtDate(t.date)}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  $('mergeModal').classList.add('open');
+}
+
+function toggleMergeSelect(id, el) {
+  const cb = document.getElementById('cb-' + id);
+  if (selectedMergeIds.has(id)) {
+    selectedMergeIds.delete(id);
+    cb.textContent = '';
+    cb.style.background = '';
+  } else {
+    selectedMergeIds.add(id);
+    cb.textContent = '✓';
+    cb.style.background = 'var(--mint)';
+  }
+}
+
+function closeMergeModal() { $('mergeModal').classList.remove('open'); selectedMergeIds = new Set(); }
+
+function saveMergedGoal() {
+  const title = $('mergeTitle').value.trim();
+  const projectId = $('mergeProject').value;
+  const targetDate = $('mergeDate').value;
+  if (!title) { showToast('Введите название'); return; }
+  if (selectedMergeIds.size < 2) { showToast('Выберите минимум 2 цели'); return; }
+
+  if (!state.mergedGoals) state.mergedGoals = [];
+  state.mergedGoals.push({
+    id: uuid(),
+    title,
+    projectId,
+    targetDate,
+    yearTaskIds: Array.from(selectedMergeIds),
+    created: todayStr()
+  });
+
+  saveState(); triggerAutoSync(); closeMergeModal();
+  showToast('Цели объединены');
+  // Refresh detail view if open
+  if ($('projectDetailView').style.display !== 'none') {
+    openProjectDetail(projectId);
+  }
+}
+
+function deleteMergedGoal(id) {
+  state.mergedGoals = (state.mergedGoals || []).filter(mg => mg.id !== id);
+  saveState(); triggerAutoSync();
+  showToast('Объединение удалено');
+  backToProjects();
+}
+
+function showMergeManager() {
+  $('projectsView').style.display = 'none';
+  $('projectDetailView').style.display = 'block';
+
+  let html = `<h2 style="font-family:Unbounded,sans-serif;font-size:22px;margin-bottom:18px">🔗 Объединённые большие задачи</h2>`;
+  const mgs = state.mergedGoals || [];
+  if (!mgs.length) {
+    html += '<div class="empty">Нет объединённых задач</div>';
+  } else {
+    mgs.forEach(mg => {
+      const p = getProject(mg.projectId);
+      const subtasks = (mg.yearTaskIds || []).map(id => state.yearTasks.find(t => t.id === id)).filter(Boolean);
+      html += `<div class="goal-group">
+        <h4>${escapeHtml(mg.title)} <span style="opacity:.6;font-size:12px">(${escapeHtml(p.name)})</span></h4>
+        <div style="font-size:12px;opacity:.7;margin-bottom:8px">${subtasks.length} подзадач ${mg.targetDate ? '· до ' + fmtDate(mg.targetDate) : ''}</div>`;
+      subtasks.forEach(st => {
+        html += `<div class="subtask">${escapeHtml(st.title)} ${st.date ? '· ' + fmtDate(st.date) : ''}</div>`;
+      });
+      html += `<div class="actions no-print" style="margin-top:10px">
+        <button class="btn btn-sm coral" onclick="deleteMergedGoal('${mg.id}')">Удалить</button>
+      </div></div>`;
+    });
+  }
+  $('projectDetailContent').innerHTML = html;
+}
+
+/* ---------- RECURRING MANAGER ---------- */
+function showRecurringManager() {
+  $('projectsView').style.display = 'none';
+  $('projectDetailView').style.display = 'block';
+
+  let html = `<h2 style="font-family:Unbounded,sans-serif;font-size:22px;margin-bottom:18px">↻ Повторяющиеся задачи</h2>`;
+  const recs = state.recurring || [];
+  if (!recs.length) {
+    html += '<div class="empty">Нет повторяющихся задач</div>';
+    html += '<p class="help-text">Добавьте задачу в «Недельке» и поставьте галочку «Повторять каждый месяц».</p>';
+  } else {
+    html += '<div style="margin-bottom:16px"><button class="btn btn-sm" onclick="processRecurring();renderProjects();showRecurringManager();">🔄 Создать задачи на текущий месяц</button></div>';
+    recs.forEach(r => {
+      const p = getProject(r.projectId);
+      html += `<div class="goal-group">
+        <h4>${escapeHtml(r.title)} <span style="opacity:.6;font-size:12px">(${escapeHtml(p.name)})</span></h4>
+        <div style="font-size:13px;opacity:.8">Каждое <b>${r.day || 20}</b> число месяца · приоритет: ${priorityLabel(r.priority)}</div>
+        ${r.note ? `<div style="font-size:12px;margin-top:6px;opacity:.7">${escapeHtml(r.note)}</div>` : ''}
+        <div class="actions no-print" style="margin-top:10px">
+          <button class="btn btn-sm" onclick="toggleRecurringActive('${r.id}');showRecurringManager();">${r.active !== false ? '⏸ Поставить на паузу' : '▶️ Включить'}</button>
+          <button class="btn btn-sm coral" onclick="deleteRecurring('${r.id}');showRecurringManager();">Удалить</button>
+        </div>
+      </div>`;
+    });
+  }
+  $('projectDetailContent').innerHTML = html;
+}
+
+function toggleRecurringActive(id) {
+  const r = state.recurring.find(x => x.id === id);
+  if (r) { r.active = r.active === false ? true : false; saveState(); triggerAutoSync(); }
+}
+function deleteRecurring(id) {
+  state.recurring = state.recurring.filter(r => r.id !== id);
+  // Also remove recurringId from tasks
+  state.tasks.forEach(t => { if (t.recurringId === id) delete t.recurringId; });
+  saveState(); triggerAutoSync(); showToast('Шаблон удалён');
+}
+
+/* ---------- PRINT ---------- */
+function getMondayOfWeek(weekId) {
+  const [y, wn] = weekId.split('-W').map(Number);
+  const d = new Date(y, 0, 1);
+  const day = d.getDay() || 7;
+  d.setDate(d.getDate() - (day > 1 ? day - 1 : 0) + (wn - 1) * 7);
+  return d;
+}
+
+function generateFilteredWeekPrintView(filter) {
+  const w = state.currentWeek;
+  const weekTasks = state.tasks.filter(t => t.weekId === w && t.column === filter);
+  weekTasks.sort((a, b) => { if (a.time && b.time) return a.time.localeCompare(b.time); if (a.time) return -1; if (b.time) return 1; return 0; });
+
+  const titles = { week: 'План на неделю', today: 'План на день', next: 'План на завтра' };
+  const today = todayStr();
+  const nextDay = addDays(today, 1);
+  const dateStr = filter === 'today' ? today : filter === 'next' ? nextDay : '';
+  const subtitle = dateStr ? new Date(dateStr).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : w;
+
+  let tasksHtml = '';
+  if (!weekTasks.length) {
+    tasksHtml = '<div class="pw-empty">Нет задач</div>';
+  } else {
+    tasksHtml = weekTasks.map(t => {
+      const p = getProject(t.projectId);
+      const time = t.time ? `<span class="pw-time">${fmtTime(t.time)}</span> · ` : '';
+      const date = t.date ? fmtDate(t.date) + ' · ' : '';
+      return `<div class="pw-task" style="margin-bottom:6pt"><div>${time}${date}<b>${escapeHtml(t.title)}</b> <span class="pw-proj">(${escapeHtml(p.name)})</span></div>${t.note ? `<div style="font-size:8pt;opacity:.7;margin-top:2pt;padding-left:8pt">${escapeHtml(t.note)}</div>` : ''}</div>`;
+    }).join('');
+  }
+
+  const legend = state.projects.map(p => `<span><span class="pw-dot" style="background:${projectColors[p.color] || '#000'}"></span>${escapeHtml(p.name)}</span>`).join('');
+
+  return `<div class="ph"><div class="ph-logo">неделька</div><div class="ph-route"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></div><div class="ph-title">${titles[filter]} · ${subtitle}</div></div>
+    <div style="border:1.5pt solid #000;border-radius:6pt;padding:8pt;margin-top:10pt;min-height:200pt">${tasksHtml}</div>
+    <div class="pw-legend">${legend}</div>`;
+}
+
+function generateWeekPrintView() {
+  const w = state.currentWeek;
+  const mon = getMondayOfWeek(w);
+  const days = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+  const weekTasks = state.tasks.filter(t => t.weekId === w);
+  const byDay = {}; days.forEach((_, i) => { byDay[i] = []; }); const noDate = [];
+  weekTasks.forEach(t => {
+    if (t.date) { const td = new Date(t.date); const diff = Math.round((td - mon) / 86400000); if (diff >= 0 && diff < 7) byDay[diff].push(t); else noDate.push(t); }
+    else noDate.push(t);
+  });
+  Object.keys(byDay).forEach(k => { byDay[k].sort((a, b) => { if (a.time && b.time) return a.time.localeCompare(b.time); if (a.time) return -1; if (b.time) return 1; return 0; }); });
+  const formatDayDate = (i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); };
+  const formatRange = () => { const sun = new Date(mon); sun.setDate(mon.getDate() + 6); return mon.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + ' — ' + sun.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }); };
+  const renderDayTasks = (tasks) => {
+    if (!tasks.length) return '<div class="pw-empty">Нет задач</div>';
+    return tasks.map(t => { const p = getProject(t.projectId); const time = t.time ? `<span class="pw-time">${fmtTime(t.time)}</span> · ` : ''; return `<div class="pw-task"><div>${time}${escapeHtml(t.title)} <span class="pw-proj">(${escapeHtml(p.name)})</span></div></div>`; }).join('');
+  };
+  const topRow = [0, 1, 2, 3].map(i => `<div class="pw-day"><div class="pw-day-header">${days[i]} · ${formatDayDate(i)}</div>${renderDayTasks(byDay[i])}</div>`).join('');
+  const botRow = [4, 5, 6].map(i => `<div class="pw-day"><div class="pw-day-header">${days[i]} · ${formatDayDate(i)}</div>${renderDayTasks(byDay[i])}</div>`).join('');
+  const noDateHtml = noDate.length ? `<div class="pw-no-date"><div class="pw-day-header">В течение недели (без даты)</div>${renderDayTasks(noDate)}</div>` : '';
+  const legend = state.projects.map(p => `<span><span class="pw-dot" style="background:${projectColors[p.color] || '#000'}"></span>${escapeHtml(p.name)}</span>`).join('');
+  return `<div class="ph"><div class="ph-logo">неделька</div><div class="ph-route"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></div><div class="ph-title">${w} · ${formatRange()}</div></div><div class="pw-cal">${topRow}</div><div class="pw-cal-2">${botRow}</div>${noDateHtml}<div class="pw-legend">${legend}</div>`;
+}
+
+function generateYearPrintView() {
+  const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+  let html = `<div class="ph"><div class="ph-logo">неделька</div><div class="ph-title">Большой маршрут · годовой план</div></div>`;
+  months.forEach((m, idx) => {
+    const monthTasks = state.yearTasks.filter(t => t.date && new Date(t.date).getMonth() === idx).sort((a, b) => a.date.localeCompare(b.date));
+    if (!monthTasks.length) return;
+    html += `<div class="py-month"><h4>${m}</h4>` + monthTasks.map(t => { const p = getProject(t.projectId); const time = t.time ? fmtTime(t.time) + ' · ' : ''; return `<div class="py-task">${time}${fmtDate(t.date)} · <b>${escapeHtml(t.title)}</b> <span style="opacity:.7">(${escapeHtml(p.name)})</span></div>`; }).join('') + '</div>';
+  });
+  if (html.indexOf('py-month') === -1) html += '<div class="pw-empty">Нет целей на год</div>';
+  return html;
+}
+
+function generateBudgetPrintView() {
+  const items = state.budget.slice().sort((a, b) => { if (!a.date) return 1; if (!b.date) return -1; return a.date.localeCompare(b.date); });
+  const total = items.reduce((s, b) => s + (+b.sum || 0), 0);
+  let html = `<div class="ph"><div class="ph-logo">неделька</div><div class="ph-title">Казна · бюджет маршрута</div></div>`;
+  if (!items.length) return html + '<div class="pw-empty">Нет статей</div>';
+  html += `<table class="pb-table"><thead><tr><th>Проект</th><th>Статья</th><th>Описание</th><th>Дата</th><th style="text-align:right">Сумма</th></tr></thead><tbody>`;
+  items.forEach(b => { const p = getProject(b.projectId); html += `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(b.title)}</td><td>${escapeHtml(b.desc) || '—'}</td><td>${fmtDate(b.date)}</td><td style="text-align:right;font-weight:800">${(+b.sum || 0).toLocaleString('ru-RU')} ₽</td></tr>`; });
+  html += `</tbody></table><div class="pb-total">Итого: ${total.toLocaleString('ru-RU')} ₽</div>`;
+  return html;
+}
+
+function generateStudyPrintView() {
+  const items = state.study.slice().sort((a, b) => { if (a.deadline && b.deadline) return a.deadline.localeCompare(b.deadline); if (a.start && b.start) return a.start.localeCompare(b.start); return 0; });
+  let html = `<div class="ph"><div class="ph-logo">неделька</div><div class="ph-title">Учебный маршрут · 2027</div></div>`;
+  if (!items.length) return html + '<div class="pw-empty">Нет программ</div>';
+  html += '<div class="ps-grid">';
+  items.forEach(s => {
+    html += `<div class="ps-card"><h4>${escapeHtml(s.name)}</h4><div class="ps-field"><b>Начало:</b> ${fmtDate(s.start) || '—'}</div><div class="ps-field"><b>Окончание:</b> ${fmtDate(s.end) || '—'}</div><div class="ps-field"><b>Дистанционный этап:</b> ${escapeHtml(s.remote) || '—'}</div><div class="ps-field"><b>Очный этап:</b> ${escapeHtml(s.onsite) || '—'}</div><div class="ps-field"><b>Адрес:</b> ${escapeHtml(s.address) || '—'}</div><div class="ps-field"><b>Дедлайн подачи:</b> ${fmtDate(s.deadline) || '—'}</div><div class="ps-field"><b>Отправлять:</b> ${escapeHtml(s.sendTo) || '—'}</div>${s.extra ? `<div class="ps-field"><b>Дополнительно:</b> ${escapeHtml(s.extra)}</div>` : ''}</div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function generateProjectsPrintView() {
+  let html = `<div class="ph"><div class="ph-logo">неделька</div><div class="ph-title">Проекты · обзор по направлениям</div></div>`;
+  state.projects.forEach(p => {
+    const pTasks = state.tasks.filter(t => t.projectId === p.id);
+    const pYear = state.yearTasks.filter(t => t.projectId === p.id);
+    const pBudget = state.budget.filter(b => b.projectId === p.id);
+    const totalBudget = pBudget.reduce((s, b) => s + (+b.sum || 0), 0);
+    html += `<div class="py-month"><h4>${escapeHtml(p.name)}</h4>`;
+    html += `<div class="ps-field"><b>Задачи недель:</b> ${pTasks.length}</div>`;
+    html += `<div class="ps-field"><b>Цели года:</b> ${pYear.length}</div>`;
+    html += `<div class="ps-field"><b>Бюджет:</b> ${totalBudget.toLocaleString('ru-RU')} ₽</div>`;
+    if (pYear.length) {
+      html += '<div style="margin-top:6px">';
+      pYear.forEach(t => { html += `<div class="py-task">${fmtDate(t.date)} · ${escapeHtml(t.title)}</div>`; });
+      html += '</div>';
+    }
+    html += '</div>';
+  });
+  return html;
+}
+
+function printMode(mode) {
+  const container = $('printContainer');
+  if (mode === 'week') {
+    const pf = $('printFilter');
+    const printScope = pf ? pf.value : 'week';
+    if (printScope === 'week') container.innerHTML = generateWeekPrintView();
+    else container.innerHTML = generateFilteredWeekPrintView(printScope);
+  }
+  else if (mode === 'year') container.innerHTML = generateYearPrintView();
+  else if (mode === 'budget') container.innerHTML = generateBudgetPrintView();
+  else if (mode === 'study') container.innerHTML = generateStudyPrintView();
+  else if (mode === 'projects') container.innerHTML = generateProjectsPrintView();
+  setTimeout(() => window.print(), 80);
+}
+
+/* ---------- IMPORT / EXPORT ---------- */
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'nedelka_' + todayStr() + '.json'; a.click(); URL.revokeObjectURL(url); showToast('Файл сохранён');
+}
+function importJSON(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try { const data = JSON.parse(e.target.result);
+      const defaultProjects = state.projects;
+      if (data.projects) state.projects = data.projects;
+      state = { ...state, ...data };
+      state.projects = defaultProjects;
+      if (!state.recurring) state.recurring = [];
+      if (!state.mergedGoals) state.mergedGoals = [];
+      if (!state.currentWeek) state.currentWeek = currentWeek();
+      saveState(); triggerAutoSync(); renderWeekRoute(); renderWeek(); renderYear(); renderBudget(); renderStudy(); renderProjects(); showToast('Данные загружены');
+    } catch (err) { showToast('Ошибка загрузки'); console.error(err); }
+  };
+  reader.readAsText(file); input.value = '';
+}
+
+/* ---------- INIT ---------- */
+loadState();
+processRecurring();
+if (syncSettings.token) { updateSyncStatus('ok', 'облако настроено'); forceDownload(); }
+renderWeekRoute();
+renderWeek();
+renderProjects();
+</script>
+</body>
+</html>

@@ -107,9 +107,11 @@ header.app-header{position:sticky;top:0;z-index:40;background:rgba(255,247,234,.
 
 .modal-overlay{position:fixed;inset:0;background:rgba(43,35,80,.35);z-index:60;display:none;align-items:center;justify-content:center;padding:20px}
 .modal-overlay.open{display:flex}
-.modal{background:var(--cream);border:3px solid var(--ink);border-radius:var(--r-lg);padding:28px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:8px 8px 0 rgba(43,35,80,.18)}
+.modal{position:relative;background:var(--cream);border:3px solid var(--ink);border-radius:var(--r-lg);padding:28px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:8px 8px 0 rgba(43,35,80,.18)}
 .modal.wide{max-width:760px}
-.modal h3{font-family:'Unbounded',sans-serif;font-weight:800;font-size:20px;margin-bottom:18px}
+.modal h3{font-family:'Unbounded',sans-serif;font-weight:800;font-size:20px;margin-bottom:18px;padding-right:44px}
+.modal-close{position:absolute;top:16px;right:16px;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--ink);background:var(--white);color:var(--ink);font-size:18px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;transition:.15s;z-index:1}
+.modal-close:hover{background:var(--coral);color:var(--white)}
 .form-row{margin-bottom:14px}
 .form-row label{display:block;font-weight:700;font-size:13px;margin-bottom:6px;opacity:.85}
 .form-row input,.form-row textarea,.form-row select{width:100%;padding:10px 12px;border:2px solid var(--ink);border-radius:var(--r-sm);background:var(--white)}
@@ -126,6 +128,20 @@ header.app-header{position:sticky;top:0;z-index:40;background:rgba(255,247,234,.
 .budget-table th{background:var(--mint);font-family:'Unbounded',sans-serif;font-weight:600;font-size:12px}
 .budget-table tr:nth-child(even){background:rgba(255,255,255,.5)}
 .budget-total{font-family:'Unbounded',sans-serif;font-weight:800;font-size:18px;margin-top:14px}
+
+.budget-summary{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:16px}
+.budget-summary .budget-total{margin:0}
+.budget-months{display:flex;flex-wrap:wrap;gap:2px}
+.budget-months .chip{font-size:11px;padding:3px 10px;opacity:.85}
+.budget-card{border:2.5px solid var(--ink);border-radius:var(--r-md);overflow:hidden;background:var(--white);box-shadow:6px 6px 0 rgba(43,35,80,.10)}
+.budget-card .budget-table{border-collapse:collapse}
+.budget-card .budget-table th,.budget-card .budget-table td{border:none;border-bottom:2px solid rgba(43,35,80,.14);padding:13px 16px;vertical-align:middle}
+.budget-card .budget-table th{background:var(--mint);border-bottom:2.5px solid var(--ink);letter-spacing:.02em}
+.budget-card .budget-table tbody tr:last-child td{border-bottom:none}
+.budget-card .budget-table tbody tr:nth-child(even){background:rgba(46,196,166,.06)}
+.budget-card .budget-table tbody tr:hover{background:rgba(255,201,77,.20)}
+.budget-card .budget-table .budget-sum{text-align:right;font-weight:800;white-space:nowrap}
+.budget-card .budget-table .budget-act{width:1%;white-space:nowrap;text-align:center}
 
 .study-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
 .study-card{background:var(--white);border:2.5px solid var(--ink);border-radius:var(--r-lg);padding:22px;position:relative}
@@ -368,8 +384,9 @@ header.app-header{position:sticky;top:0;z-index:40;background:rgba(255,247,234,.
 <div class="print-container" id="printContainer"></div>
 
 <!-- MODALS -->
-<div class="modal-overlay no-print" id="taskModal" onclick="if(event.target===this)closeTaskModal()">
+<div class="modal-overlay no-print" id="taskModal">
   <div class="modal">
+    <button class="modal-close no-print" onclick="closeTaskModal()" title="Закрыть" aria-label="Закрыть">×</button>
     <h3>Задача</h3>
     <div class="form-row"><label>Название</label><input id="tTitle" placeholder="Название задачи"></div>
     <div class="form-row"><label>Дата</label><input type="date" id="tDate"></div>
@@ -397,8 +414,9 @@ header.app-header{position:sticky;top:0;z-index:40;background:rgba(255,247,234,.
   </div>
 </div>
 
-<div class="modal-overlay no-print" id="yearModal" onclick="if(event.target===this)closeYearModal()">
+<div class="modal-overlay no-print" id="yearModal">
   <div class="modal">
+    <button class="modal-close no-print" onclick="closeYearModal()" title="Закрыть" aria-label="Закрыть">×</button>
     <h3>Цель года</h3>
     <div class="form-row"><label>Название</label><input id="yTitle" placeholder="Цель"></div>
     <div class="form-row"><label>Дата</label><input type="date" id="yDate"></div>
@@ -414,8 +432,9 @@ header.app-header{position:sticky;top:0;z-index:40;background:rgba(255,247,234,.
   </div>
 </div>
 
-<div class="modal-overlay no-print" id="budgetModal" onclick="if(event.target===this)closeBudgetModal()">
+<div class="modal-overlay no-print" id="budgetModal">
   <div class="modal">
+    <button class="modal-close no-print" onclick="closeBudgetModal()" title="Закрыть" aria-label="Закрыть">×</button>
     <h3>Статья бюджета</h3>
     <div class="form-row"><label>Название</label><input id="bTitle" placeholder="Например, курс"></div>
     <div class="form-row"><label>Описание</label><input id="bDesc" placeholder="Описание"></div>
@@ -432,8 +451,9 @@ header.app-header{position:sticky;top:0;z-index:40;background:rgba(255,247,234,.
   </div>
 </div>
 
-<div class="modal-overlay no-print" id="studyModal" onclick="if(event.target===this)closeStudyModal()">
+<div class="modal-overlay no-print" id="studyModal">
   <div class="modal">
+    <button class="modal-close no-print" onclick="closeStudyModal()" title="Закрыть" aria-label="Закрыть">×</button>
     <h3>Учебная программа</h3>
     <div class="form-row"><label>Наименование программы</label><input id="sName" placeholder="Название"></div>
     <div class="form-row"><label>Дата начала</label><input type="date" id="sStart"></div>
@@ -453,8 +473,9 @@ header.app-header{position:sticky;top:0;z-index:40;background:rgba(255,247,234,.
   </div>
 </div>
 
-<div class="modal-overlay no-print" id="mergeModal" onclick="if(event.target===this)closeMergeModal()">
+<div class="modal-overlay no-print" id="mergeModal">
   <div class="modal wide">
+    <button class="modal-close no-print" onclick="closeMergeModal()" title="Закрыть" aria-label="Закрыть">×</button>
     <h3>🔗 Объединить цели в большую задачу</h3>
     <p class="help-text">Выберите несколько целей года, чтобы объединить их в одну большую задачу (например, «Пройти обучение по охране труда»).</p>
     <div id="mergeList" style="max-height:300px;overflow-y:auto;margin-bottom:16px"></div>
@@ -477,8 +498,9 @@ header.app-header{position:sticky;top:0;z-index:40;background:rgba(255,247,234,.
   </div>
 </div>
 
-<div class="modal-overlay no-print" id="syncModal" onclick="if(event.target===this)closeSyncModal()">
+<div class="modal-overlay no-print" id="syncModal">
   <div class="modal">
+    <button class="modal-close no-print" onclick="closeSyncModal()" title="Закрыть" aria-label="Закрыть">×</button>
     <h3>☁️ Синхронизация через GitHub Gist</h3>
     <p class="help-text">Данные будут автоматически сохраняться в облаке GitHub и загружаться на всех ваших устройствах. Всё бесплатно и приватно.</p>
     <div class="form-row">
@@ -1024,9 +1046,9 @@ function renderBudget() {
   if (!items.length) { wrap.innerHTML = '<div class="empty">Пока нет статей</div>'; return; }
   let rows = items.map(b => {
     const p = getProject(b.projectId);
-    return `<tr><td><span class="chip" style="border-color:${projectColors[p.color] || projectColors.ink}">${escapeHtml(p.name)}</span></td><td>${escapeHtml(b.title)}</td><td>${escapeHtml(b.desc) || '—'}</td><td>${fmtDate(b.date)}</td><td style="text-align:right;font-weight:800">${(+b.sum || 0).toLocaleString('ru-RU')} ₽</td><td class="no-print"><button class="btn btn-sm" onclick="editBudget('${b.id}')">✎</button></td></tr>`;
+    return `<tr><td><span class="chip" style="border-color:${projectColors[p.color] || projectColors.ink}">${escapeHtml(p.name)}</span></td><td>${escapeHtml(b.title)}</td><td class="budget-sum">${(+b.sum || 0).toLocaleString('ru-RU')} ₽</td><td class="budget-act no-print"><button class="btn btn-sm" onclick="editBudget('${b.id}')">✎</button></td></tr>`;
   }).join('');
-  wrap.innerHTML = `<div class="budget-total">Итого: ${total.toLocaleString('ru-RU')} ₽</div><div style="margin:10px 0">${monthHtml}</div><table class="budget-table"><thead><tr><th>Проект</th><th>Статья</th><th>Описание</th><th>Дата</th><th>Сумма</th><th class="no-print"></th></tr></thead><tbody>${rows}</tbody></table>`;
+  wrap.innerHTML = `<div class="budget-summary"><div class="budget-total">Итого: ${total.toLocaleString('ru-RU')} ₽</div><div class="budget-months">${monthHtml}</div></div><div class="budget-card"><table class="budget-table"><thead><tr><th>Проект</th><th>Статья</th><th style="text-align:right">Сумма</th><th class="no-print"></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   updateBudgetFilter();
 }
 function updateBudgetFilter() { const sel = $('budgetFilter'); const cur = sel.value; sel.innerHTML = '<option value="">Все проекты</option>'; state.projects.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel.appendChild(o); }); sel.value = cur; }
@@ -1431,8 +1453,8 @@ function generateBudgetPrintView() {
   const total = items.reduce((s, b) => s + (+b.sum || 0), 0);
   let html = `<div class="ph"><div class="ph-logo">неделька</div><div class="ph-title">Казна · бюджет маршрута</div></div>`;
   if (!items.length) return html + '<div class="pw-empty">Нет статей</div>';
-  html += `<table class="pb-table"><thead><tr><th>Проект</th><th>Статья</th><th>Описание</th><th>Дата</th><th style="text-align:right">Сумма</th></tr></thead><tbody>`;
-  items.forEach(b => { const p = getProject(b.projectId); html += `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(b.title)}</td><td>${escapeHtml(b.desc) || '—'}</td><td>${fmtDate(b.date)}</td><td style="text-align:right;font-weight:800">${(+b.sum || 0).toLocaleString('ru-RU')} ₽</td></tr>`; });
+  html += `<table class="pb-table"><thead><tr><th>Проект</th><th>Статья</th><th style="text-align:right">Сумма</th></tr></thead><tbody>`;
+  items.forEach(b => { const p = getProject(b.projectId); html += `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(b.title)}</td><td style="text-align:right;font-weight:800">${(+b.sum || 0).toLocaleString('ru-RU')} ₽</td></tr>`; });
   html += `</tbody></table><div class="pb-total">Итого: ${total.toLocaleString('ru-RU')} ₽</div>`;
   return html;
 }
